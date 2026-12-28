@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';">
+  <meta name="description" content="Create scanner-ready QR codes with tabs, newlines and custom fields. Generate private codes, import spreadsheets and download print-ready files.">
+  <meta name="theme-color" content="#12233d">
+  <title>QR Studio — Scan. Fill. Done.</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="qrcode.js"></script>
+  <script defer src="jspdf.js"></script>
+  <script defer src="jszip.js"></script>
+  <script defer src="exceljs.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header class="topbar"><div class="shell nav"><div class="brand"><img src="icon.svg" alt="" width="42" height="42"><span>QR Studio<span class="brand-caption">SCAN · FILL · DONE</span></span></div><div class="privacy-badge"><span aria-hidden="true">●</span> On-device processing</div></div></header>
+<main class="shell">
+  <section class="intro"><div class="eyebrow">YOUR SCANNER TOOLKIT</div><h1>Create better QR codes.</h1><p>Turn multiple fields into a single scan. Generate, download and print codes without sending the contents anywhere.</p></section>
+  <section class="workspace" aria-label="QR generator">
+    <div class="card inputs">
+      <div class="section-top"><div><span class="step">01 / SET UP</span><h2>Choose a format</h2></div><button id="reset" class="ghost" type="button">Clear all</button></div>
+      <div class="modes" role="group" aria-label="QR format">
+        <button class="mode active" data-mode="login" aria-pressed="true" type="button"><span>▣</span> Login<span class="mode-sub">Username + password</span></button>
+        <button class="mode" data-mode="box" aria-pressed="false" type="button"><span>◇</span> Box dimensions<span class="mode-sub">Length, height, breadth</span></button>
+        <button class="mode" data-mode="custom" aria-pressed="false" type="button"><span>≡</span> Custom fields<span class="mode-sub">Your own field order</span></button>
+        <button class="mode" data-mode="bulk" aria-pressed="false" type="button"><span>▦</span> Bulk import<span class="mode-sub">CSV or Excel</span></button>
+      </div>
+      <div id="field-panel" class="panel">
+        <div id="fields"></div>
+        <button id="add-field" class="ghost add" type="button" hidden>+ Add field</button>
+        <div id="login-warning" class="note warning"><strong>Keep login codes private.</strong> Anyone who scans one can read the credentials. Use only if your workplace IT policy allows it.</div>
+        <label id="label-wrap" class="field">Optional label <span class="hint">Shown in preview and PDF, not encoded</span><input id="label" placeholder="E.g. Box 2" autocomplete="off" maxlength="60"></label>
+      </div>
+      <div id="bulk-panel" class="panel" hidden>
+        <label for="file" class="file-drop"><span class="file-icon">⇧</span><strong>Choose a spreadsheet</strong><span>CSV, TSV or .xlsx · up to 200 rows</span><input id="file" type="file" accept=".csv,.tsv,.xlsx"></label>
+        <div class="bulk-options"><label class="check"><input id="header-row" type="checkbox" checked> First row contains headings</label><label class="check"><input id="label-column" type="checkbox" checked> First column is a label (not encoded)</label></div>
+        <label id="sheet-wrap" class="field" hidden>Worksheet<select id="sheet-select"></select></label>
+        <button id="template" class="ghost" type="button">↓ Download example CSV</button>
+        <div id="import-status" class="hint" role="status">One QR per row. Arrange the columns in scanner tab order.</div>
+        <div id="table-wrap" class="table-wrap" hidden></div>
+        <div class="note"><strong>Use for non-sensitive batch data.</strong> Login codes should be generated individually; avoid importing or sharing password spreadsheets.</div>
+      </div>
+      <div class="options">
+        <label class="field">Between fields<select id="separator"><option value="tab">Tab ↹ (move to next field)</option><option value="enter">Enter ↵ (carriage return)</option><option value="newline">New line (line feed)</option><option value="space">Space</option><option value="comma">Comma</option><option value="pipe">Pipe |</option><option value="none">None</option></select></label>
+        <label class="field">After last field<select id="suffix"><option value="none">Nothing (recommended)</option><option value="tab">Tab ↹</option><option value="enter">Enter ↵ (carriage return)</option><option value="newline">New line (line feed)</option></select></label>
+      </div>
+      <details class="scanner-help"><summary>Scanner setup &amp; field order</summary><p>Place the cursor in the first field. Press Tab manually to confirm where the form moves next. On Zebra DS3678, Function Key Mapping may need to be enabled by authorized IT staff for embedded Tab characters. The scanner can also append its own suffix. The QR does not control the application's navigation.</p></details>
+    </div>
+    <div class="card preview">
+      <div class="section-top"><div><span class="step">02 / PREVIEW &amp; EXPORT</span><h2>Your QR code</h2></div><span id="state" class="status">Waiting</span></div>
+      <div id="preview-area" class="preview-area">
+        <div id="empty" class="empty"><img src="icon.svg" width="72" height="72" alt=""><strong>Ready when you are</strong><p>Enter your fields to see a live QR preview.</p></div>
+        <div id="single-preview" hidden><div id="qr-frame" class="qr-frame"></div><div id="qr-label"></div></div>
+        <div id="batch-preview" class="batch-grid" hidden></div>
+      </div>
+      <div id="error" class="error" role="alert" hidden></div>
+      <div class="payload" id="payload" aria-live="polite">No data encoded yet</div>
+      <div class="downloads" id="single-downloads">
+        <button id="png" class="primary" type="button" disabled>↓ Download PNG</button><button id="svg" class="secondary" type="button" disabled>↓ SVG</button><button id="pdf" class="secondary" type="button" disabled>↓ PDF</button>
+      </div>
+      <div class="downloads bulk-downloads" id="bulk-downloads" hidden>
+        <button id="zip" class="primary" type="button" disabled>↓ Download PNG ZIP</button><button id="batch-pdf" class="secondary" type="button" disabled>↓ Print sheet PDF</button>
+      </div>
+      <p class="hint output-hint">High-contrast black and white, with a quiet zone for reliable scans.</p>
+      <div class="trust"><span>✓ No account needed</span><span>✓ No data storage</span><span>✓ No network uploads</span></div>
+    </div>
+  </section>
+  <section class="steps"><div><b>1</b><span><strong>Enter your values</strong><small>Use the order your form expects.</small></span></div><div><b>2</b><span><strong>Choose your separator</strong><small>Tab is ideal for most form fields.</small></span></div><div><b>3</b><span><strong>Download &amp; scan</strong><small>Always test with dummy data first.</small></span></div></section>
+  <footer>QR Studio · A local-first scanner utility<span>Version 1.0</span></footer>
+</main>
+</body></html>
