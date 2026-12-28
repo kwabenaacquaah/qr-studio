@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none';">
-  <meta name="description" content="Create scanner-ready QR codes with tabs, newlines and custom fields. Generate private codes, import spreadsheets and download print-ready files.">
+  <meta name="description" content="Create scanner-ready QR codes and barcodes with tabs, newlines and custom fields. Generate private codes, import spreadsheets and download print-ready files.">
   <meta name="theme-color" content="#12233d">
   <title>QR Studio — Scan. Fill. Done.</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
   <script defer src="qrcode.js"></script>
+  <script defer src="code128.js"></script>
   <script defer src="jspdf.js"></script>
   <script defer src="jszip.js"></script>
   <script defer src="exceljs.js"></script>
@@ -19,11 +20,17 @@
 <body>
 <header class="topbar"><div class="shell nav"><div class="brand"><img src="icon.svg" alt="" width="42" height="42"><span>QR Studio<span class="brand-caption">SCAN · FILL · DONE</span></span></div><div class="privacy-badge"><span aria-hidden="true">●</span> On-device processing</div></div></header>
 <main class="shell">
-  <section class="intro"><div class="eyebrow">YOUR SCANNER TOOLKIT</div><h1>Create better QR codes.</h1><p>Turn multiple fields into a single scan. Generate, download and print codes without sending the contents anywhere.</p></section>
-  <section class="workspace" aria-label="QR generator">
+  <section class="intro"><div class="eyebrow">YOUR SCANNER TOOLKIT</div><h1>Create better scan codes.</h1><p>Turn multiple fields into a single scan. Generate, download and print codes without sending the contents anywhere.</p></section>
+  <section class="workspace" aria-label="Code generator">
     <div class="card inputs">
-      <div class="section-top"><div><span class="step">01 / SET UP</span><h2>Choose a format</h2></div><button id="reset" class="ghost" type="button">Clear all</button></div>
-      <div class="modes" role="group" aria-label="QR format">
+      <div class="section-top"><div><span class="step">01 / SET UP</span><h2>Choose a code type</h2></div><button id="reset" class="ghost" type="button">Clear all</button></div>
+      <div class="symbologies" role="group" aria-label="Code type">
+        <button id="type-qr" class="symbology active" data-code="qr" aria-pressed="true" type="button"><span class="code-symbol">▦</span><span>QR Code <small>2D · compact</small></span></button>
+        <button id="type-barcode" class="symbology" data-code="barcode" aria-pressed="false" type="button"><span class="code-symbol bars-icon">▥</span><span>Barcode <small>1D · Code 128</small></span></button>
+      </div>
+      <p class="hint type-hint" id="type-hint">QR codes support longer text and Unicode.</p>
+      <h3 class="subheading">Choose a data format</h3>
+      <div class="modes" role="group" aria-label="Data format">
         <button class="mode active" data-mode="login" aria-pressed="true" type="button"><span>▣</span> Login<span class="mode-sub">Username + password</span></button>
         <button class="mode" data-mode="box" aria-pressed="false" type="button"><span>◇</span> Box dimensions<span class="mode-sub">Length, height, breadth</span></button>
         <button class="mode" data-mode="custom" aria-pressed="false" type="button"><span>≡</span> Custom fields<span class="mode-sub">Your own field order</span></button>
@@ -40,7 +47,7 @@
         <div class="bulk-options"><label class="check"><input id="header-row" type="checkbox" checked> First row contains headings</label><label class="check"><input id="label-column" type="checkbox" checked> First column is a label (not encoded)</label></div>
         <label id="sheet-wrap" class="field" hidden>Worksheet<select id="sheet-select"></select></label>
         <button id="template" class="ghost" type="button">↓ Download example CSV</button>
-        <div id="import-status" class="hint" role="status">One QR per row. Arrange the columns in scanner tab order.</div>
+        <div id="import-status" class="hint" role="status">One code per row. Arrange the columns in scanner tab order.</div>
         <div id="table-wrap" class="table-wrap" hidden></div>
         <div class="note"><strong>Use for non-sensitive batch data.</strong> Login codes should be generated individually; avoid importing or sharing password spreadsheets.</div>
       </div>
@@ -51,7 +58,7 @@
       <details class="scanner-help"><summary>Scanner setup &amp; field order</summary><p>Place the cursor in the first field. Press Tab manually to confirm where the form moves next. On Zebra DS3678, Function Key Mapping may need to be enabled by authorized IT staff for embedded Tab characters. The scanner can also append its own suffix. The QR does not control the application's navigation.</p></details>
     </div>
     <div class="card preview">
-      <div class="section-top"><div><span class="step">02 / PREVIEW &amp; EXPORT</span><h2>Your QR code</h2></div><span id="state" class="status">Waiting</span></div>
+      <div class="section-top"><div><span class="step">02 / PREVIEW &amp; EXPORT</span><h2 id="preview-title">Your QR code</h2></div><span id="state" class="status">Waiting</span></div>
       <div id="preview-area" class="preview-area">
         <div id="empty" class="empty"><img src="icon.svg" width="72" height="72" alt=""><strong>Ready when you are</strong><p>Enter your fields to see a live QR preview.</p></div>
         <div id="single-preview" hidden><div id="qr-frame" class="qr-frame"></div><div id="qr-label"></div></div>
@@ -70,6 +77,6 @@
     </div>
   </section>
   <section class="steps"><div><b>1</b><span><strong>Enter your values</strong><small>Use the order your form expects.</small></span></div><div><b>2</b><span><strong>Choose your separator</strong><small>Tab is ideal for most form fields.</small></span></div><div><b>3</b><span><strong>Download &amp; scan</strong><small>Always test with dummy data first.</small></span></div></section>
-  <footer>QR Studio · A local-first scanner utility<span>Version 1.0</span></footer>
+  <footer>QR Studio · A local-first scanner utility<span>Version 1.1</span></footer>
 </main>
 </body></html>
